@@ -219,6 +219,8 @@ class ServiceTokenForm(forms.Form):
         choices=[
             (ServiceTokenPreset.OPLOG_RW, ServiceTokenPreset.OPLOG_RW.label),
             (ServiceTokenPreset.PROJECT_READ, ServiceTokenPreset.PROJECT_READ.label),
+            # Budget Security: one project, read and write.
+            (ServiceTokenPreset.PROJECT_RW, ServiceTokenPreset.PROJECT_RW.label),
         ]
     )
     project_scope = forms.ChoiceField(
@@ -560,6 +562,22 @@ class ServiceTokenForm(forms.Form):
                 cleaned_data["projects"] = Project.objects.none()
             elif project_scope == ServiceTokenProjectScope.SELECTED:
                 cleaned_data["clients"] = Client.objects.none()
+            cleaned_data["oplog"] = None
+        elif token_preset == ServiceTokenPreset.PROJECT_RW:
+            # Budget Security: a read/write token is for exactly one project.
+            selected = list(projects) if projects is not None else []
+            if len(selected) != 1:
+                self.add_error(
+                    "projects",
+                    "Select exactly one project for a project read/write token",
+                )
+            elif not selected[0].user_can_edit(self.user):
+                self.add_error(
+                    "projects",
+                    "You do not have permission to edit this project",
+                )
+            cleaned_data["project_scope"] = ServiceTokenProjectScope.SELECTED
+            cleaned_data["clients"] = Client.objects.none()
             cleaned_data["oplog"] = None
 
         return cleaned_data

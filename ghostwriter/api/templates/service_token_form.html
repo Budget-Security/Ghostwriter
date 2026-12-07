@@ -42,13 +42,14 @@
             function toggleScopeFields() {
                 const preset = tokenPresetField.val();
                 const isOplogPreset = preset === "oplog_rw";
+                const isProjectRwPreset = preset === "project_rw";
                 const isAllAccessibleProjectScope = projectScopeField.val() === "all_accessible";
                 const isSelectedClientScope = projectScopeField.val() === "selected_clients";
-                const showClientFields = !isOplogPreset && isSelectedClientScope;
-                const showProjectFields = !isOplogPreset && !isAllAccessibleProjectScope && !isSelectedClientScope;
+                const showClientFields = !isOplogPreset && !isProjectRwPreset && isSelectedClientScope;
+                const showProjectFields = isProjectRwPreset || (!isOplogPreset && !isAllAccessibleProjectScope && !isSelectedClientScope);
 
                 oplogRow.toggle(isOplogPreset);
-                projectScopeRow.toggle(!isOplogPreset);
+                projectScopeRow.toggle(!isOplogPreset && !isProjectRwPreset);
                 clientsRow.toggle(showClientFields);
                 projectsRow.toggle(showProjectFields);
 
@@ -57,7 +58,7 @@
                 clientsField.prop("disabled", !showClientFields);
                 projectsField.prop("disabled", !showProjectFields);
 
-                if (isOplogPreset) projectScopeField.val("selected");
+                if (isOplogPreset || isProjectRwPreset) projectScopeField.val("selected");
                 if (!isOplogPreset) oplogField.val("").trigger("change");
                 if (!showClientFields) clientsField.val([]).trigger("change");
                 if (!showProjectFields) projectsField.val([]).trigger("change");
