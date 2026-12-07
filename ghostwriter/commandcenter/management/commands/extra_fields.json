@@ -1,0 +1,500 @@
+{
+  "_comment": [
+    "Extra field configurations for Budget Security's Ghostwriter instances.",
+    "GENERATED -- do not hand-edit. The source of truth is Penny's",
+    "references/ghostwriter-extra-fields.tsv; regenerate with",
+    "  python gen_extra_fields.py <penny>/references/ghostwriter-extra-fields.tsv \\",
+    "      ghostwriter/commandcenter/management/commands/extra_fields.json",
+    "Applied at container start by `manage.py sync_extra_fields`."
+  ],
+  "fields": [
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "mitigation_prompt",
+      "display_name": "Mitigation Prompt",
+      "description": "The ready-made prompt for the client's coding assistant. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "confidence",
+      "display_name": "Confidence",
+      "description": "Confirmed, Firm or Tentative; without it a Tentative signal and an oracle-passed finding render alike. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "oracle_result",
+      "display_name": "Oracle Result",
+      "description": "Pass, fail or not_run. Internal; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "oracle_description",
+      "display_name": "Oracle Description",
+      "description": "What was observed, in the finding's own words. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "client_visible",
+      "display_name": "Client Visible",
+      "description": "False blocks export under report.client_set: confirmed. Internal; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "root_cause_id",
+      "display_name": "Root Cause Id",
+      "description": "Groups occurrences; drives merge and remediation grouping. Internal; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "root_cause",
+      "display_name": "Root Cause",
+      "description": "The one change that closes the finding. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "occurrences",
+      "display_name": "Occurrences",
+      "description": "Each affected operation with its measurement and prior rating; countable and retestable. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "prior_identifiers",
+      "display_name": "Prior Identifiers",
+      "description": "Identifiers this finding had in earlier delivered versions. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "merged_from",
+      "display_name": "Merged From",
+      "description": "What was absorbed, with its prior rating and who suggested the merge. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "prior_rating",
+      "display_name": "Prior Rating",
+      "description": "The rating before the last re-rate, verbatim, with date and reason. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "null"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "rating_rationale",
+      "display_name": "Rating Rationale",
+      "description": "Justification per contested CVSS metric, and what would change the rating. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "attack_chain",
+      "display_name": "Attack Chain",
+      "description": "Each link, measured or inferred, with its evidence. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "claim_basis",
+      "display_name": "Claim Basis",
+      "description": "Measured, inferred or mixed. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "principals_tested",
+      "display_name": "Principals Tested",
+      "description": "Accounts, roles and offices used, and who owns the object. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "measurement_window",
+      "display_name": "Measurement Window",
+      "description": "When the quoted values were measured. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "quantity_provenance",
+      "display_name": "Quantity Provenance",
+      "description": "The command behind each quoted count. Internal; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "cwe_id",
+      "display_name": "CWE ID",
+      "description": "The CWE. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "cwe_status",
+      "display_name": "CWE Status",
+      "description": "MITRE status and mapping usage on the day of the push. Internal; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "owasp_category",
+      "display_name": "OWASP Category",
+      "description": "Classification for the summary tables. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "api_top10",
+      "display_name": "OWASP API Top 10",
+      "description": "Classification for the summary tables. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "wstg",
+      "display_name": "WSTG",
+      "description": "Classification for the summary tables. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "asvs",
+      "display_name": "ASVS",
+      "description": "Classification for the summary tables. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "ncsc_id",
+      "display_name": "NCSC ID",
+      "description": "NCSC web application guideline identifiers. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "affected_component",
+      "display_name": "Affected Component",
+      "description": "Normalised name for the component table. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "remediation_difficulty",
+      "display_name": "Remediation Difficulty",
+      "description": "Low, Medium or High. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "related_findings",
+      "display_name": "Related Findings",
+      "description": "Links with relation type, resolved after merges. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "figures",
+      "display_name": "Figures",
+      "description": "Per figure: step, caption, capture type, principal, clock reason, hash, geometry, supersedes. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "evidence_contains_live_secrets",
+      "display_name": "Evidence Contains Live Secrets",
+      "description": "Marks a finding whose evidence is a live credential. Client-facing; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "feedback_refs",
+      "display_name": "Feedback Refs",
+      "description": "Which client feedback items this finding answers. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "retest_verdict",
+      "display_name": "Retest Verdict",
+      "description": "Fixed, still-present, partially-fixed or not-retestable. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "positive_control",
+      "display_name": "Positive Control",
+      "description": "Proof that the oracle could still fire, for every fixed. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "source_finding_id",
+      "display_name": "Source Finding ID",
+      "description": "The finding a retest copy was made from; the portal matches the verdict back to it. Internal; set by the customer portal on a retest copy; do not edit.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "source_project_id",
+      "display_name": "Source Project ID",
+      "description": "The project of that finding. Internal; set by the customer portal on a retest copy; do not edit.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "retest_client_status",
+      "display_name": "Retest Client Status",
+      "description": "The client's own status for the finding when the retest was booked. Client-facing; set by the customer portal on a retest copy; do not edit.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "retest_client_note",
+      "display_name": "Retest Client Note",
+      "description": "The client's notes on the fix when the retest was booked. Client-facing; set by the customer portal on a retest copy; do not edit.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Finding",
+      "internal_name": "likelihood",
+      "display_name": "Likelihood",
+      "description": "Only if the template needs it and the built-in fields do not cover it. Client-facing; set by a person.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "c4_model",
+      "display_name": "C4 Model",
+      "description": "The threat model. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "{}"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "ExecutiveSummary",
+      "display_name": "Executive Summary",
+      "description": "The executive summary. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "EngagementCleanup",
+      "display_name": "Engagement Cleanup",
+      "description": "What the engagement left on the target. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "CoverageNotAssessed",
+      "display_name": "Coverage Not Assessed",
+      "description": "Classes that were not assessed, as prose. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "version",
+      "display_name": "Version",
+      "description": "The ONLY version number; the harness reads it and never sets its own. Client-facing; set by a person in Ghostwriter.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "previous_version_delivered",
+      "display_name": "Previous Version Delivered",
+      "description": "The version the client last received. Client-facing; set by a person in Ghostwriter.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "qa_signoff",
+      "display_name": "QA Sign-off",
+      "description": "Named reviewer and date; required for a final push when report.require_qa_signoff is true. Internal; set by a person in Ghostwriter.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "identifier_mapping",
+      "display_name": "Identifier Mapping",
+      "description": "Generates the identifiers table for a reissue. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "testing_window",
+      "display_name": "Testing Window",
+      "description": "One value for the report and the records. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "capture_sessions",
+      "display_name": "Capture Sessions",
+      "description": "Date, purpose, authorisation reference, read-only or not. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "overall_risk",
+      "display_name": "Overall Risk",
+      "description": "Feeds the management summary sentence. Client-facing; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "counts",
+      "display_name": "Counts",
+      "description": "Severity, category and component tables. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "{}"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "limitations",
+      "display_name": "Limitations",
+      "description": "Only the agreed exclusions. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "client_feedback",
+      "display_name": "Client Feedback",
+      "description": "Each feedback item, how it was answered, status. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "test_data_log",
+      "display_name": "Test Data Log",
+      "description": "Every object created on the target; generates the clean-up document. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "tooling_disclosure",
+      "display_name": "Tooling Disclosure",
+      "description": "The method statement, matching the contract. Client-facing; set by the Penny harness.",
+      "type": "rich_text",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "reporting.Report",
+      "internal_name": "not_assessed",
+      "display_name": "Not Assessed",
+      "description": "Each class not assessed, with its reason. Client-facing; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "roe_brute_force",
+      "display_name": "RoE: Brute Force Permitted",
+      "description": "Ticked when the contract permits brute force and credential guessing; the lockout rule in CLAUDE.md §1.2 binds either way. Internal; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "roe_denial_of_service",
+      "display_name": "RoE: Denial of Service Permitted",
+      "description": "Always unticked: availability testing is never run, whatever the contract says. Internal; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "roe_identifier_walking",
+      "display_name": "RoE: Identifier Walking Permitted",
+      "description": "Ticked when the contract permits walking identifiers of other accounts. Internal; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "roe_data_creation",
+      "display_name": "RoE: Data Creation Permitted",
+      "description": "Ticked when the contract permits creating data on the target. Internal; set by the Penny harness.",
+      "type": "checkbox",
+      "user_default_value": ""
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "authorised_windows",
+      "display_name": "Authorised Windows",
+      "description": "Every authorised date range: the testing window and each later window with its reference. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "test_accounts",
+      "display_name": "Test Accounts",
+      "description": "The test accounts by role and username, and the office where the role has one. Internal; set by the Penny harness.",
+      "type": "json",
+      "user_default_value": "[]"
+    },
+    {
+      "target_model": "rolodex.Project",
+      "internal_name": "contracted_method",
+      "display_name": "Contracted Method",
+      "description": "Manual, tool-assisted or automated, as the SOW says. Internal; set by the Penny harness.",
+      "type": "single_line_text",
+      "user_default_value": ""
+    }
+  ]
+}

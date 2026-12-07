@@ -23,6 +23,9 @@ cp -u -p "$TEMPLATE_PATH_PPTX" "$TEMPLATE_DIR"
 python manage.py makemigrations
 python manage.py migrate
 python manage.py migrate_totp_device
+# Budget Security: create the extra field configurations the Penny pipeline
+# and the report templates need. Idempotent; never deletes or overwrites.
+python manage.py sync_extra_fields
 # python manage.py runserver 0.0.0.0:8000
 exec uvicorn config.asgi:application \
   --host 0.0.0.0 \
