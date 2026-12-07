@@ -466,6 +466,9 @@ def create_app():
     graphql_timeout = int(os.environ.get("GRAPHQL_TIMEOUT", "30"))
     graphql_report_timeout = int(os.environ.get("GRAPHQL_REPORT_TIMEOUT", "600"))
 
+    # Name of the Ghostwriter service principal that project tokens hang off.
+    project_token_principal = os.environ.get("PROJECT_TOKEN_PRINCIPAL", "Engagement runner")
+
     # PoC runner configuration. These are optional so existing deployments that
     # do not use the runner still boot; /runPoc returns 503 until they are set.
     poc_runner_url = os.environ.get("POC_RUNNER_URL", "")
@@ -508,6 +511,55 @@ def create_app():
             return int(value), None
         except (TypeError, ValueError):
             return None, {"error": f"{field_name} must be an integer"}
+
+    def mint_project_token(project_id):
+        """
+        Mint the project's read/write service token (Ghostwriter ``generateProjectToken``).
+
+        Returns ``({"token", "expiresAt"}, None)`` or ``(None, error)``. The token can
+        read the one project and create and update its reports, findings, evidence and
+        tags, and by default expires at the end of the day after the project's end
+        date. Calling this again for the same project rotates the secret in place, so
+        the previous value stops working.
+
+        The action only accepts a user API token (``gwat_...``) as the caller, which
+        is what ``GHOSTWRITER_API_TOKEN`` has to be for this to work.
+        """
+        query = """
+        mutation GenerateProjectToken($projectId: Int!, $principal: String!, $name: String!) {
+          generateProjectToken(
+            projectId: $projectId
+            servicePrincipalName: $principal
+            tokenName: $name
+          ) {
+            token
+            expires
+          }
+        }
+        """
+        data, error = graphql_request(
+            query,
+            {
+                "projectId": project_id,
+                "principal": project_token_principal,
+                "name": f"Project {project_id} runner",
+            },
+        )
+        if error:
+            return None, error
+        minted = (data or {}).get("generateProjectToken") or {}
+        if not minted.get("token"):
+            return None, {"message": "generateProjectToken returned no token"}
+        return {"token": minted["token"], "expiresAt": minted.get("expires")}, None
+
+    def with_project_token(result, project_id):
+        """Add ``serviceToken`` to a response; a failure to mint never fails the call."""
+        minted, error = mint_project_token(project_id)
+        result["serviceToken"] = minted
+        if error:
+            # The project exists; the caller can ask again with /createProjectToken.
+            result["serviceTokenError"] = error
+        return result
 
     @app.route("/createClient", methods=["POST"])
     @require_api_key
@@ -707,7 +759,29 @@ def create_app():
         data, error = graphql_request(query, {"object": project_input})
         if error:
             return jsonify({"error": error}), 502
-        return jsonify(data)
+        result = dict(data or {})
+        new_project_id = (result.get("insert_project_one") or {}).get("id")
+        if new_project_id is not None:
+            with_project_token(result, new_project_id)
+        return jsonify(result)
+
+    @app.route("/createProjectToken", methods=["POST"])
+    @require_api_key
+    def create_project_token():
+        """
+        Mint, or rotate, the read/write service token of an existing project.
+
+        Use it when ``/createProject`` returned ``serviceToken: null``, for projects
+        made before tokens existed, and to replace a token that may have leaked.
+        """
+        body = request.get_json(silent=True) or {}
+        project_id, error = parse_int(body.get("projectId"), "projectId")
+        if error:
+            return jsonify(error), 400
+        minted, error = mint_project_token(project_id)
+        if error:
+            return jsonify({"error": "failed to create project token", "detail": error}), 502
+        return jsonify({"projectId": project_id, "serviceToken": minted})
 
     @app.route("/updateProject", methods=["POST"])
     @require_api_key
@@ -1432,6 +1506,7 @@ def create_app():
             "newReportId": new_report_id,
             "findingsCopied": findings_count,
         }
+        with_project_token(result, new_project_id)
         return jsonify(result)
 
     @app.route("/getStatistics", methods=["GET"])

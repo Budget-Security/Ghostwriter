@@ -144,6 +144,15 @@ array_relationships:
         remote_table:
           name: api_service_token_project_access
           schema: public
+  - name: serviceTokenProjectWriteAccesses
+    using:
+      manual_configuration:
+        column_mapping:
+          id: project_id
+        insertion_order: null
+        remote_table:
+          name: api_service_token_project_write_access
+          schema: public
   - name: staticServers
     using:
       foreign_key_constraint_on:
@@ -284,7 +293,38 @@ update_permissions:
         - timezone
       filter: {}
       check: {}
+  - role: service
+    permission:
+      columns:
+        - extra_fields
+      filter:
+        serviceTokenProjectWriteAccesses:
+          action:
+            _eq: update
+          token_id:
+            _eq: X-Hasura-Service-Token-Id
+      check:
+        serviceTokenProjectWriteAccesses:
+          action:
+            _eq: update
+          token_id:
+            _eq: X-Hasura-Service-Token-Id
 delete_permissions:
   - role: manager
     permission:
       filter: {}
+event_triggers:
+  - name: ProjectUpdate
+    definition:
+      enable_manual: false
+      update:
+        columns:
+          - end_date
+    retry_conf:
+      interval_sec: 10
+      num_retries: 3
+      timeout_sec: 60
+    webhook: '{{ACTIONS_URL_BASE}}/event/project/update'
+    headers:
+      - name: Hasura-Action-Secret
+        value_from_env: HASURA_ACTION_SECRET

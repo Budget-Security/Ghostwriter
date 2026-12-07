@@ -21,6 +21,9 @@ additive by design:
   ``--update`` to push the generated text over them anyway;
 * nothing is ever deleted. Removing a row from the spec does not remove the field, and
   so cannot destroy the data stored under it. ``--check`` reports the difference.
+* a field whose target model is not seeded yet is skipped with a warning, because a new
+  instance starts its container before the seed data is loaded and a failure here would
+  keep it from starting at all. The next start creates it. ``--check`` still fails.
 
 ``--check`` exits non-zero when something is missing and writes nothing, which is what a
 deploy smoke test wants.
@@ -121,11 +124,18 @@ class Command(BaseCommand):
         known_models = set(ExtraFieldModel.objects.values_list("pk", flat=True))
         unknown = sorted({f["target_model"] for f in fields} - known_models)
         if unknown:
-            raise CommandError(
+            message = (
                 "The spec names extra field models that do not exist: "
                 f"{', '.join(unknown)}. Seed them first "
                 "(ghostwriter/commandcenter/fixtures/initial.json)."
             )
+            if options["check"]:
+                raise CommandError(message)
+            # On a new instance the container starts before the seed data is loaded,
+            # and a failure here would stop it from ever starting. Skip those fields;
+            # the next start, after seeding, creates them.
+            self.stderr.write(self.style.WARNING(f"{message} Skipping their fields."))
+            fields = [f for f in fields if f["target_model"] in known_models]
 
         existing = {
             (spec.target_model_id, spec.internal_name): spec

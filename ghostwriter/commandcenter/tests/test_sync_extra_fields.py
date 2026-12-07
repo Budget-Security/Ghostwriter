@@ -162,8 +162,28 @@ class SyncExtraFieldsCommandTests(TestCase):
         output = self.run_command("--check")
         self.assertIn("2 of 2", output)
 
-    def test_fails_on_unseeded_target_model(self):
-        path = write_spec([{"target_model": "nope.Missing", "internal_name": "x",
-                            "display_name": "X", "type": "single_line_text"}])
+    def unseeded_spec(self):
+        return write_spec([
+            {"target_model": "nope.Missing", "internal_name": "x",
+             "display_name": "X", "type": "single_line_text"},
+            {"target_model": "reporting.Finding", "internal_name": "confidence",
+             "display_name": "Confidence", "type": "single_line_text"},
+        ])
+
+    def test_skips_an_unseeded_target_model_without_failing(self):
+        """A new instance starts before its seed data is loaded; start must not fail."""
+        err = StringIO()
+        call_command("sync_extra_fields", "--spec", self.unseeded_spec(),
+                     stdout=StringIO(), stderr=err)
+        self.assertIn("do not exist", err.getvalue())
+        self.assertIn("nope.Missing", err.getvalue())
+        self.assertEqual(
+            list(ExtraFieldSpec.objects.values_list("target_model_id", "internal_name")),
+            [("reporting.Finding", "confidence")],
+        )
+
+    def test_check_fails_on_unseeded_target_model(self):
         with self.assertRaisesRegex(CommandError, "do not exist"):
-            call_command("sync_extra_fields", "--spec", path, stdout=StringIO())
+            call_command("sync_extra_fields", "--spec", self.unseeded_spec(), "--check",
+                         stdout=StringIO(), stderr=StringIO())
+        self.assertFalse(ExtraFieldSpec.objects.exists())
