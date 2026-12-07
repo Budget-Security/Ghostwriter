@@ -41,6 +41,7 @@ ROUTES = [
     ("post", "/uploadClientLogo", {"clientId": 1, "fileBase64": "eA==", "fileName": "l.png"}),
     ("get", "/getClient?clientId=1", None),
     ("post", "/createProject", {"clientId": 1, "projectTypeId": 1, "startDate": "2026-01-01", "endDate": "2026-01-02"}),
+    ("post", "/createProjectToken", {"projectId": 1}),
     ("post", "/updateProject", {"projectId": 1, "codename": "x"}),
     ("get", "/getProjects?clientId=1", None),
     ("get", "/getProject?projectId=1", None),
@@ -304,17 +305,76 @@ def test_create_project_reports_all_missing_fields(client):
     assert set(payload["fields"]) == {"projectTypeId", "startDate", "endDate"}
 
 
+PROJECT_TOKEN = {"generateProjectToken": {"token": "gwst_abc_secret", "expires": "2026-02-01T23:59:59.999999+00:00"}}
+SERVICE_TOKEN = {"token": "gwst_abc_secret", "expiresAt": "2026-02-01T23:59:59.999999+00:00"}
+
+
 def test_create_project_happy_path(client, stub):
-    stub.routes = {"insert_project_one": {"insert_project_one": {"id": 12}}}
+    stub.routes = {
+        "insert_project_one": {"insert_project_one": {"id": 12}},
+        "generateProjectToken": PROJECT_TOKEN,
+    }
     resp = call(client, "post", "/createProject", {
         "clientId": 1, "projectTypeId": 2, "startDate": "2026-01-01", "endDate": "2026-01-31",
         "codename": "BLUE", "nope": "dropped",
     })
     assert resp.status_code == 200
-    assert resp.get_json() == {"insert_project_one": {"id": 12}}
+    assert resp.get_json() == {"insert_project_one": {"id": 12}, "serviceToken": SERVICE_TOKEN}
     obj = stub.variables_for("insert_project_one")["object"]
     assert "nope" not in obj
     assert obj["codename"] == "BLUE"
+    assert stub.variables_for("generateProjectToken") == {
+        "projectId": 12, "principal": "Engagement runner", "name": "Project 12 runner",
+    }
+
+
+def test_create_project_survives_a_failed_token_mint(client, stub):
+    # The project exists by then; failing the call would make the caller retry and
+    # create a second project.
+    stub.routes = {
+        "insert_project_one": {"insert_project_one": {"id": 12}},
+        "generateProjectToken": FakeResponse(payload={"errors": [{"message": "Unauthorized access"}]}),
+    }
+    resp = call(client, "post", "/createProject", {
+        "clientId": 1, "projectTypeId": 2, "startDate": "2026-01-01", "endDate": "2026-01-31",
+    })
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert payload["insert_project_one"] == {"id": 12}
+    assert payload["serviceToken"] is None
+    assert payload["serviceTokenError"]["message"] == "graphql error"
+
+
+# --- /createProjectToken ----------------------------------------------------
+
+def test_create_project_token_requires_an_integer_project_id(client, stub):
+    for body in ({}, {"projectId": "abc"}):
+        resp = call(client, "post", "/createProjectToken", body)
+        assert resp.status_code == 400
+    assert stub.calls == []
+
+
+def test_create_project_token_happy_path(client, stub):
+    stub.routes = {"generateProjectToken": PROJECT_TOKEN}
+    resp = call(client, "post", "/createProjectToken", {"projectId": "7"})
+    assert resp.status_code == 200
+    assert resp.get_json() == {"projectId": 7, "serviceToken": SERVICE_TOKEN}
+    assert stub.variables_for("generateProjectToken")["projectId"] == 7
+
+
+def test_create_project_token_reports_a_graphql_failure(client, stub):
+    stub.routes = {
+        "generateProjectToken": FakeResponse(payload={"errors": [{"message": "Unauthorized access"}]}),
+    }
+    resp = call(client, "post", "/createProjectToken", {"projectId": 7})
+    assert resp.status_code == 502
+    assert resp.get_json()["error"] == "failed to create project token"
+
+
+def test_create_project_token_rejects_an_empty_answer(client, stub):
+    stub.routes = {"generateProjectToken": {"generateProjectToken": None}}
+    resp = call(client, "post", "/createProjectToken", {"projectId": 7})
+    assert resp.status_code == 502
 
 
 # --- /updateProject ---------------------------------------------------------
@@ -883,6 +943,7 @@ def _retest_routes(project=None):
             "returning": [{"id": 301 + i} for i in range(len(variables["objects"]))],
         }},
         "uploadEvidence": {"uploadEvidence": {"id": 400}},
+        "generateProjectToken": PROJECT_TOKEN,
     }
 
 
@@ -923,6 +984,8 @@ def test_create_retest_happy_path(client, stub):
         "newProjectId": 100,
         "newReportId": 200,
         "findingsCopied": 2,
+        # The retest project's own read/write token.
+        "serviceToken": SERVICE_TOKEN,
     }
 
 

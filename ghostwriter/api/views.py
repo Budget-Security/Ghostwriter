@@ -1630,8 +1630,39 @@ class GraphqlAttachFinding(JwtRequiredMixin, HasuraActionView):
 class GraphqlUploadEvidenceView(JwtRequiredMixin, HasuraActionView):
     allow_large_input = True
 
+    def get_service_token_permission_requirements(
+        self,
+    ) -> tuple[dict[str, object], ...]:
+        """Budget Security: a service token needs create access to the report's project."""
+        report_id = self.input.get("report") if isinstance(self.input, dict) else None
+        try:
+            project_id = (
+                Report.objects.filter(pk=int(report_id))
+                .values_list("project_id", flat=True)
+                .first()
+            )
+        except (TypeError, ValueError):
+            project_id = None
+        if project_id is None:
+            return ()
+        return (
+            {
+                "resource_type": ServiceTokenPermission.ResourceType.PROJECT,
+                "action": ServiceTokenPermission.Action.CREATE,
+                "resource_id": project_id,
+            },
+        )
+
     def post(self, request):
-        if self.user_obj is None:
+        if self.service_token_obj is not None:
+            report_queryset = Report.objects.filter(
+                project_id__in=self.service_token_obj.get_current_project_write_ids(
+                    ServiceTokenPermission.Action.CREATE
+                )
+            )
+        elif self.user_obj is not None:
+            report_queryset = utils.get_reports_list(self.user_obj)
+        else:
             return JsonResponse(
                 utils.generate_hasura_error_payload(
                     "Unauthorized access", "Unauthorized"
@@ -1642,7 +1673,7 @@ class GraphqlUploadEvidenceView(JwtRequiredMixin, HasuraActionView):
         form = ApiEvidenceForm(
             self.input,
             user_obj=self.user_obj,
-            report_queryset=utils.get_reports_list(self.user_obj),
+            report_queryset=report_queryset,
         )
         if form.is_valid():
             instance = form.save()
@@ -3150,6 +3181,13 @@ class CheckEditPermissions(JwtRequiredMixin, HasuraActionView):
 class ServiceTokenTagAccessMixin:
     service_token_tag_action = ServiceTokenPermission.Action.READ
     service_token_global_library_models = {"finding", "observation"}
+    # Budget Security: models a project read/write service token may tag.
+    service_token_project_write_models = {
+        "project",
+        "report",
+        "report_finding_link",
+        "report_observation_link",
+    }
 
     def get_service_token_tag_model(self) -> str | None:
         if hasattr(self, "kwargs"):
@@ -3175,6 +3213,14 @@ class ServiceTokenTagAccessMixin:
             )
         if self.service_token_tag_action == ServiceTokenPermission.Action.READ:
             return (SERVICE_TOKEN_ANY_PROJECT_READ_REQUIREMENT,)
+        if self.get_service_token_tag_model() in self.service_token_project_write_models:
+            return (
+                {
+                    "resource_type": ServiceTokenPermission.ResourceType.PROJECT,
+                    "action": self.service_token_tag_action,
+                    "scope": SERVICE_TOKEN_SCOPE_ANY,
+                },
+            )
         return ()
 
     def authorize_service_token_action(self) -> bool:
@@ -3196,6 +3242,18 @@ class ServiceTokenTagAccessMixin:
                     action=ServiceTokenPermission.Action.UPDATE,
                 ).values("resource_id")
                 return cls.objects.filter(oplog_id_id__in=oplog_ids)
+            if (
+                model in self.service_token_project_write_models
+                and self.service_token_obj is not None
+            ):
+                project_ids = self.service_token_obj.get_current_project_write_ids(
+                    ServiceTokenPermission.Action.UPDATE
+                )
+                if model == "project":
+                    return cls.objects.filter(id__in=project_ids)
+                if model == "report":
+                    return cls.objects.filter(project_id__in=project_ids)
+                return cls.objects.filter(report__project_id__in=project_ids)
             return cls.objects.none()
 
         if model in self.service_token_global_library_models:

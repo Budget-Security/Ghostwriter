@@ -67,6 +67,19 @@ insert_permissions:
         - include_bloodhound_data
         - project_id
         - title
+  - role: service
+    permission:
+      check:
+        project:
+          serviceTokenProjectWriteAccesses:
+            action:
+              _eq: create
+            token_id:
+              _eq: X-Hasura-Service-Token-Id
+      columns:
+        - extra_fields
+        - project_id
+        - title
   - role: user
     permission:
       check:
@@ -156,6 +169,24 @@ update_permissions:
         - title
       filter: {}
       check: {}
+  - role: service
+    permission:
+      columns:
+        - extra_fields
+      filter:
+        project:
+          serviceTokenProjectWriteAccesses:
+            action:
+              _eq: update
+            token_id:
+              _eq: X-Hasura-Service-Token-Id
+      check:
+        project:
+          serviceTokenProjectWriteAccesses:
+            action:
+              _eq: update
+            token_id:
+              _eq: X-Hasura-Service-Token-Id
   - role: user
     permission:
       columns:

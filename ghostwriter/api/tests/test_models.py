@@ -422,7 +422,7 @@ class ServiceTokenModelTests(TestCase):
             token=token_obj,
             resource_type=ServiceTokenPermission.ResourceType.PROJECT,
             resource_id=self.project.id,
-            action=ServiceTokenPermission.Action.UPDATE,
+            action=ServiceTokenPermission.Action.DELETE,  # Budget Security: create and update are valid (project_rw)
         )
         with self.assertRaises(ValidationError):
             invalid_action.full_clean()

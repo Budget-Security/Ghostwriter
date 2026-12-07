@@ -1930,6 +1930,8 @@ export type Project_Bool_Exp = {
   scopes_aggregate?: Scope_Aggregate_Bool_Exp | null | undefined;
   serviceTokenProjectAccesses?: ServiceTokenProjectAccess_Bool_Exp | null | undefined;
   serviceTokenProjectAccesses_aggregate?: ServiceTokenProjectAccess_Aggregate_Bool_Exp | null | undefined;
+  serviceTokenProjectWriteAccesses?: ServiceTokenProjectWriteAccess_Bool_Exp | null | undefined;
+  serviceTokenProjectWriteAccesses_aggregate?: ServiceTokenProjectWriteAccess_Aggregate_Bool_Exp | null | undefined;
   slackChannel?: String_Comparison_Exp | null | undefined;
   startDate?: Date_Comparison_Exp | null | undefined;
   startTime?: Time_Comparison_Exp | null | undefined;
@@ -2967,6 +2969,37 @@ export type ServiceTokenProjectAccess_Bool_Exp = {
 
 /** select columns of table "api_service_token_project_access" */
 export type ServiceTokenProjectAccess_Select_Column =
+  /** column name */
+  | 'projectId'
+  /** column name */
+  | 'tokenId';
+
+export type ServiceTokenProjectWriteAccess_Aggregate_Bool_Exp = {
+  count?: ServiceTokenProjectWriteAccess_Aggregate_Bool_Exp_Count | null | undefined;
+};
+
+export type ServiceTokenProjectWriteAccess_Aggregate_Bool_Exp_Count = {
+  arguments?: Array<ServiceTokenProjectWriteAccess_Select_Column> | null | undefined;
+  distinct?: boolean | null | undefined;
+  filter?: ServiceTokenProjectWriteAccess_Bool_Exp | null | undefined;
+  predicate: Int_Comparison_Exp;
+};
+
+/** Boolean expression to filter rows from the table "api_service_token_project_write_access". All fields are combined with a logical 'AND'. */
+export type ServiceTokenProjectWriteAccess_Bool_Exp = {
+  _and?: Array<ServiceTokenProjectWriteAccess_Bool_Exp> | null | undefined;
+  _not?: ServiceTokenProjectWriteAccess_Bool_Exp | null | undefined;
+  _or?: Array<ServiceTokenProjectWriteAccess_Bool_Exp> | null | undefined;
+  action?: String_Comparison_Exp | null | undefined;
+  project?: Project_Bool_Exp | null | undefined;
+  projectId?: Int_Comparison_Exp | null | undefined;
+  tokenId?: Bigint_Comparison_Exp | null | undefined;
+};
+
+/** select columns of table "api_service_token_project_write_access" */
+export type ServiceTokenProjectWriteAccess_Select_Column =
+  /** column name */
+  | 'action'
   /** column name */
   | 'projectId'
   /** column name */

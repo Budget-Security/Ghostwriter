@@ -189,3 +189,23 @@ urlpatterns = [
         name="graphql_upload_client_logo",
     ),
 ]
+
+# Budget Security: project read/write service tokens. Kept as a separate block so
+# upstream merges of the list above stay conflict-free.
+from ghostwriter.api.project_tokens import (  # noqa: E402 isort:skip
+    GraphqlGenerateProjectToken,
+    GraphqlProjectUpdateEvent,
+)
+
+urlpatterns += [
+    path(
+        "generateProjectToken",
+        csrf_exempt(GraphqlGenerateProjectToken.as_view()),
+        name="graphql_generate_project_token",
+    ),
+    path(
+        "event/project/update",
+        csrf_exempt(GraphqlProjectUpdateEvent.as_view()),
+        name="graphql_project_update_event",
+    ),
+]

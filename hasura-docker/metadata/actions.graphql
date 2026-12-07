@@ -98,6 +98,15 @@ type Mutation {
 }
 
 type Mutation {
+  generateProjectToken(
+    projectId: Int!
+    servicePrincipalName: String!
+    tokenName: String!
+    expiryDate: date
+  ): GenerateProjectTokenResponse!
+}
+
+type Mutation {
   generateReport(
     id: Int!
   ): ReportResponse
@@ -239,6 +248,11 @@ type LoginResponse {
 
 type GenerateOplogTokenResponse {
   token: String!
+}
+
+type GenerateProjectTokenResponse {
+  token: String!
+  expires: String!
 }
 
 type WhoamiOutput {

@@ -65,6 +65,7 @@ EXPECTED_SERVICE_ACTIONS = {
     "reportedObservation_by_tag",
     "setTags",
     "tags",
+    "uploadEvidence",
 }
 
 
@@ -226,6 +227,9 @@ EXPECTED_COLLAB_SELECT_PERMISSIONS = {
 EXPECTED_SERVICE_SELECT_FILTERS = {
     "api_service_token_domain_access": {"token_id": {"_eq": SERVICE_TOKEN_ID_HEADER}},
     "api_service_token_project_access": {"token_id": {"_eq": SERVICE_TOKEN_ID_HEADER}},
+    "api_service_token_project_write_access": {
+        "token_id": {"_eq": SERVICE_TOKEN_ID_HEADER}
+    },
     "api_service_token_static_server_access": {
         "token_id": {"_eq": SERVICE_TOKEN_ID_HEADER}
     },
@@ -669,7 +673,7 @@ class HasuraMetadataServiceRoleTests(SimpleTestCase):
 
         self.assertEqual(unexpected_header_uses, [])
 
-    def test_service_mutations_are_limited_to_oplog_entries(self):
+    def test_service_mutations_are_limited_to_oplog_entries_and_project_writes(self):
         service_mutations = set()
         for _, table in table_metadata():
             table_name = table["table"]["name"]
@@ -687,6 +691,12 @@ class HasuraMetadataServiceRoleTests(SimpleTestCase):
                 ("oplog_oplogentry", "insert_permissions"),
                 ("oplog_oplogentry", "update_permissions"),
                 ("oplog_oplogentry", "delete_permissions"),
+                # Budget Security: project read/write service tokens.
+                ("reporting_report", "insert_permissions"),
+                ("reporting_report", "update_permissions"),
+                ("reporting_reportfindinglink", "insert_permissions"),
+                ("reporting_reportfindinglink", "update_permissions"),
+                ("rolodex_project", "update_permissions"),
             },
         )
 

@@ -54,6 +54,7 @@ def _expires_within_warning_window(expiry_date) -> bool:
 class ServiceTokenPreset(models.TextChoices):
     OPLOG_RW = "oplog_rw", "Operation Log Read/Write"
     PROJECT_READ = "project_read", "Project Read-Only"
+    PROJECT_RW = "project_rw", "Project Read/Write"
     CUSTOM = "custom", "Custom"
 
 
@@ -733,6 +734,20 @@ class ServiceToken(models.Model):
                 for project_scope_id in project_scope_ids
             ]
 
+        if preset == ServiceTokenPreset.PROJECT_RW:
+            if project_id is None or project_ids or client_ids or all_accessible_projects:
+                raise ValueError(
+                    "project_rw service tokens require exactly one project_id"
+                )
+            return [
+                {
+                    "resource_type": ServiceTokenPermission.ResourceType.PROJECT,
+                    "resource_id": int(project_id),
+                    "action": action,
+                }
+                for action in ServiceTokenPermission.PROJECT_RW_ACTIONS
+            ]
+
         raise ValueError(f"Unsupported service token preset: {preset}")
 
     @staticmethod
@@ -769,6 +784,13 @@ class ServiceToken(models.Model):
             and self._choice_value(action) == ServiceTokenPermission.Action.READ
         ):
             return resource_id in self.get_current_project_read_ids()
+        if (
+            self._choice_value(resource_type)
+            == ServiceTokenPermission.ResourceType.PROJECT
+            and resource_id not in self.get_current_project_read_ids()
+        ):
+            # A project write grant never outlives read access to that project.
+            return False
         has_static_permission = self.permissions.filter(
             resource_type=self._choice_value(resource_type),
             action=self._choice_value(action),
@@ -805,6 +827,13 @@ class ServiceToken(models.Model):
                 if oplog_id is None:
                     return False
                 expected = self.build_permissions_for_preset(preset, oplog_id=oplog_id)
+            elif preset == ServiceTokenPreset.PROJECT_RW:
+                project_ids = self.get_allowed_project_ids()
+                if len(project_ids) != 1:
+                    return False
+                expected = self.build_permissions_for_preset(
+                    preset, project_id=project_ids[0]
+                )
             elif preset == ServiceTokenPreset.PROJECT_READ:
                 if self.has_all_accessible_project_scope():
                     expected = self.build_permissions_for_preset(
@@ -889,6 +918,18 @@ class ServiceToken(models.Model):
                 ).values_list("id", flat=True)
             )
         return sorted(selected_project_ids & accessible_project_ids)
+
+    def get_current_project_write_ids(self, action: str) -> list[int]:
+        """Return project IDs this token can write to right now for one action."""
+        granted_project_ids = set(
+            self._resource_ids(
+                ServiceTokenPermission.ResourceType.PROJECT,
+                self._choice_value(action),
+            )
+        )
+        if not granted_project_ids:
+            return []
+        return sorted(granted_project_ids & set(self.get_current_project_read_ids()))
 
     def get_current_project_read_projects(self):
         """Return project objects this token can read right now."""
@@ -983,6 +1024,8 @@ class ServiceToken(models.Model):
     def get_token_preset(self) -> str:
         if self.matches_preset(ServiceTokenPreset.OPLOG_RW):
             return ServiceTokenPreset.OPLOG_RW
+        if self.matches_preset(ServiceTokenPreset.PROJECT_RW):
+            return ServiceTokenPreset.PROJECT_RW
         if self.matches_preset(ServiceTokenPreset.PROJECT_READ):
             return ServiceTokenPreset.PROJECT_READ
 
@@ -1027,6 +1070,8 @@ class ServiceToken(models.Model):
 
         if preset == ServiceTokenPreset.OPLOG_RW and oplog_id is not None:
             return f"Oplog #{oplog_id} (R/W)"
+        if preset == ServiceTokenPreset.PROJECT_RW and project_ids:
+            return f"Project #{project_ids[0]} (Read/Write)"
         if (
             preset == ServiceTokenPreset.PROJECT_READ
             and self.has_all_accessible_project_scope()
@@ -1067,12 +1112,11 @@ class ServiceToken(models.Model):
         deleted_count, _ = ServiceTokenPermission.objects.filter(
             token=self,
             resource_type=ServiceTokenPermission.ResourceType.PROJECT,
-            action=ServiceTokenPermission.Action.READ,
             resource_id__in=stale_project_ids,
         ).delete()
         self._clear_permission_cache()
         logger.warning(
-            "Pruned %s stale project read permission(s) from service token %s (%s): project ids %s",
+            "Pruned %s stale project permission(s) from service token %s (%s): project ids %s",
             deleted_count,
             self.pk,
             self.name,
@@ -1166,10 +1210,13 @@ class ServiceTokenPermission(models.Model):
         ConstraintKey.SCOPE.value: ConstraintScope.ALL_ACCESSIBLE_PROJECTS.value,
     }
     ALLOWED_CONSTRAINT_KEYS = {ConstraintKey.SCOPE.value}
+    # Actions of the project read/write preset. No delete: a project-scoped
+    # integration files and corrects findings, it does not remove them.
+    PROJECT_RW_ACTIONS = (Action.READ, Action.CREATE, Action.UPDATE)
     ALLOWED_ACTIONS_BY_RESOURCE = {
         ResourceType.CLIENT: {Action.READ},
         ResourceType.OPLOG: {Action.READ, Action.CREATE, Action.UPDATE, Action.DELETE},
-        ResourceType.PROJECT: {Action.READ},
+        ResourceType.PROJECT: {Action.READ, Action.CREATE, Action.UPDATE},
     }
 
     token = models.ForeignKey(
@@ -1199,7 +1246,10 @@ class ServiceTokenPermission(models.Model):
                         resource_type="oplog",
                         action__in=["read", "create", "update", "delete"],
                     )
-                    | models.Q(resource_type="project", action="read")
+                    | models.Q(
+                        resource_type="project",
+                        action__in=["read", "create", "update"],
+                    )
                     | models.Q(resource_type="client", action="read")
                 ),
                 name="api_stp_allowed_resource_action",
