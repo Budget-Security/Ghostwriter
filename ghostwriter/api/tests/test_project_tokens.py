@@ -539,3 +539,77 @@ class ProjectRwTokenActionTests(TestCase):
         )
 
         self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+
+class ProjectRwTokenFormTests(TestCase):
+    """The service token form offers the read/write preset for exactly one project."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = UserFactory(password="SuperNaturalReporting!")
+        cls.project = ProjectFactory()
+        cls.second_project = ProjectFactory()
+        ProjectAssignmentFactory(project=cls.project, operator=cls.user)
+        ProjectAssignmentFactory(project=cls.second_project, operator=cls.user)
+        cls.uri = reverse("api:ajax_create_service_token")
+
+    def setUp(self):
+        self.client_auth = Client()
+        self.assertTrue(
+            self.client_auth.login(
+                username=self.user.username, password="SuperNaturalReporting!"
+            )
+        )
+
+    def post(self, projects, **extra):
+        data = {
+            "token_preset": ServiceTokenPreset.PROJECT_RW,
+            "name": "Runner",
+            "new_service_principal_name": "Engagement runner",
+            "projects": projects,
+            "expiry_date": (timezone.now() + timedelta(days=1)).strftime(
+                "%Y-%m-%dT%H:%M"
+            ),
+        }
+        data.update(extra)
+        return self.client_auth.post(self.uri, data=data)
+
+    def test_the_form_offers_the_preset(self):
+        response = self.client_auth.get(self.uri)
+
+        self.assertContains(response, 'value="project_rw"')
+        self.assertContains(response, "Project Read/Write")
+
+    def test_creates_a_read_write_token_for_one_project(self):
+        response = self.post([self.project.id])
+
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        token = ServiceToken.objects.get(name="Runner")
+        self.assertEqual(token.get_token_preset(), ServiceTokenPreset.PROJECT_RW)
+        self.assertEqual(token.get_allowed_project_ids(), [self.project.id])
+        self.assertEqual(
+            sorted(token.permissions.values_list("action", flat=True)),
+            ["create", "read", "update"],
+        )
+
+    def test_the_scope_choice_is_ignored(self):
+        response = self.post([self.project.id], project_scope="all_accessible")
+
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        token = ServiceToken.objects.get(name="Runner")
+        self.assertEqual(token.get_allowed_project_ids(), [self.project.id])
+
+    def test_refuses_no_project_or_several(self):
+        for projects in ([], [self.project.id, self.second_project.id]):
+            with self.subTest(projects=projects):
+                response = self.post(projects)
+
+                self.assertEqual(response.status_code, HTTPStatus.OK)
+                self.assertContains(response, "Select exactly one project")
+        self.assertFalse(ServiceToken.objects.filter(name="Runner").exists())
+
+    def test_refuses_a_project_the_user_cannot_reach(self):
+        response = self.post([ProjectFactory().id])
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertFalse(ServiceToken.objects.filter(name="Runner").exists())

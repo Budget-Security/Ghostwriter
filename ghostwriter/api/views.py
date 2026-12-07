@@ -58,6 +58,7 @@ from ghostwriter.api.models import (
     ServicePrincipal,
     ServiceToken,
     ServiceTokenPermission,
+    ServiceTokenPreset,
     ServiceTokenProjectScope,
     UserSession,
 )
@@ -2999,12 +3000,20 @@ class ServiceTokenCreate(utils.RoleBasedAccessControlMixin, FormView):
                     service_type=ServicePrincipal.ServiceType.INTEGRATION,
                     created_by=self.request.user,
                 )
+            # Budget Security: a project read/write token names its one project directly.
+            rw_project_id = (
+                projects.first().id
+                if token_preset == ServiceTokenPreset.PROJECT_RW
+                else None
+            )
             permissions = ServiceToken.build_permissions_for_preset(
                 token_preset,
+                project_id=rw_project_id,
                 oplog_id=oplog.id if oplog else None,
                 project_ids=projects.values_list("id", flat=True)
                 if project_scope == ServiceTokenProjectScope.SELECTED
                 and projects is not None
+                and rw_project_id is None
                 else None,
                 client_ids=clients.values_list("id", flat=True)
                 if project_scope == ServiceTokenProjectScope.SELECTED_CLIENTS
