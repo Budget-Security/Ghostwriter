@@ -981,10 +981,6 @@ textarea.form-control {
   border-top: 1px solid var(--gw-border);
 }
 
-.report-finding-guidance-body .detail-prose {
-  max-width: 72ch;
-}
-
 .report-finding-guidance-empty {
   margin: 0;
   color: color-mix(in srgb, var(--main-txt-color) 67%, transparent);
@@ -4732,6 +4728,42 @@ a.report-item-title {
 }
 
 .detail-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.project-description-content:has(table) {
+  max-width: none;
+}
+
+.project-description-content:has(table) > :not(table, :has(table)) {
+  max-width: 75ch;
+}
+
+.rich-text-table {
+  max-width: 100%;
+  margin-block: 1rem;
+}
+
+.rich-text-table:last-child {
+  margin-bottom: 0;
+}
+
+.rich-text-table:focus-visible {
+  outline: 2px solid var(--gw-focus-outline);
+  outline-offset: 2px;
+}
+
+.rich-text-table > table {
+  margin-block: 0;
+}
+
+[data-rich-text-tables] .rich-text-table :is(th, td) {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+[data-rich-text-tables] .rich-text-table :is(th, td) > :last-child {
   margin-bottom: 0;
 }
 
@@ -9004,7 +9036,7 @@ a.report-item-title {
     grid-column: 1 / -1;
   }
 
-  .project-overview-layout {
+  .project-overview-layout:not(:has(.project-description-content table)) {
     grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
     align-items: stretch;
   }
@@ -9069,6 +9101,12 @@ a.report-item-title {
   .evidence-log-entry {
     align-items: flex-start;
   }
+}
+
+.finding-detail-page .detail-prose,
+.report-finding-guidance-body .detail-prose {
+  max-width: none;
+  overflow-wrap: anywhere;
 }
 
 .finding-detail-workspace {
@@ -10732,6 +10770,12 @@ a.report-item-title {
   color: var(--gw-text-muted);
 }
 
+.library-tag-slate {
+  color: var(--gw-text-strong);
+  background: color-mix(in srgb, var(--gw-information-slate) 12%, var(--gw-surface));
+  border-color: color-mix(in srgb, var(--gw-information-slate) 32%, var(--gw-border));
+}
+
 .finding-severity-badge {
   --finding-severity-color: var(--gw-information-slate);
 
@@ -11883,6 +11927,11 @@ a.report-item-title {
   overflow: hidden;
 }
 
+.evidence-detail-metadata:has([data-rich-text-tables] table) {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
 .evidence-detail-metadata > :not(caption) > * > * {
   padding: 0.6rem 0.75rem;
   border-bottom-color: var(--gw-border);
@@ -12410,7 +12459,6 @@ a.report-item-title {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(20rem, 5fr);
   gap: 1rem;
-  align-items: start;
 }
 
 .operator-dashboard-panel,

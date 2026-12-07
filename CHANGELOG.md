@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.3.8] - 5 December 2026
+
+### Changed
+
+* Tuned the shared page layout for 1920x1080px displays
+  * Pages will work as they always have on these screens
+  * On ultra wide monitors, contents are now constrained so they do not stretch too widely
+  * Dashboards, libraries, and editors fill the space beside the sidebar up to 1920px in width
+
+### Fixed
+
+* Fixed a collaborative rich-text editor startup crash observed in Firefox by waiting for the editor view before attaching inline comment and evidence listeners
+
+### Security
+
+* Updated Django to 5.2.20 to incorporate upstream security fixes ([Django release notes](https://docs.djangoproject.com/en/5.2/releases/5.2.20/))
+* Updated DOMPurify to 3.5.0 in `npm` and in the activity log's bundled offline copy
+* Updated `ws` to v8.23.1
+
+## [7.3.7] - 4 December 2026
+
+### Added
+
+* Added inline comment threads to collaborative rich-text editors so reviewers can comment on selected text, reply, and resolve discussions. Thanks to [@domwhewell-sage](https://github.com/domwhewell-sage) for the contribution ([#960](https://github.com/GhostManager/Ghostwriter/pull/960)).
+* Added filters for choosing an activity log or selecting projects and clients when creating service tokens
+* Added project status filters to the log and project pickers when creating service tokens
+
+### Fixed
+
+* Removed duplicate project choices from the service token creation form
+* Fixed tab changes adding extra browser history entries and kept direct tab links current during keyboard navigation
+* Matched the Domain and Server Connections table headers to the other project dashboard tables
+* Improved Domain Library filtering and empty states, added category chips and checkout project end dates, and highlighted approaching and past expiration dates in the visible Expiration Date column (closes #1014)
+
+## [7.3.6] - 25 November 2026
+
+### Fixed
+
+* Fixed wide tables in read-only rich text spilling outside descriptions and previews
+  * Table headers now wrap within these containers
+  * Each wide table scrolls independently with keyboard access
+* Gave project descriptions a full-width row when they contain tables and preserved empty table cells in domain and server descriptions
+
+### Security
+
+* Updated Django to 5.2.19 to incorporate upstream security fixes ([Django release notes](https://docs.djangoproject.com/en/5.2/releases/5.2.19/))
+
 ## [7.3.5] - 19 November 2026
 
 ### Fixed
