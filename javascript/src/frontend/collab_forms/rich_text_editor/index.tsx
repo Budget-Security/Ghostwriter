@@ -40,6 +40,7 @@ import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import EXTENSIONS from "../../../tiptap_gw";
 import LinkButton from "./link";
+import CommentButton from "./comment";
 import HeadingIdButton from "./heading";
 import ColorButton from "./color";
 import { TableCaptionBookmarkButton, TableCellBackgroundColor } from "./table";
@@ -118,6 +119,7 @@ export function Toolbar(props: {
     editor: Editor | null;
     extra?: (editor: Editor) => React.ReactNode;
     history?: boolean;
+    comments?: boolean;
     profile?: "compact" | "standard" | "narrative" | "full";
 }) {
     const editor = props.editor;
@@ -240,6 +242,7 @@ export function Toolbar(props: {
                     <FontAwesomeIcon icon={faCode} />
                 </FormatButton>
                 <LinkButton editor={editor} />
+                {props.comments && <CommentButton editor={editor} />}
                 <FormatButton
                     editor={editor}
                     chain={(c) => c.toggleSubscript()}
@@ -603,6 +606,8 @@ export default function RichTextEditor(props: {
     );
     const editor = useEditor({
         extensions,
+        // Create the editor after React commits the form.
+        immediatelyRender: false,
     });
 
     useEffect(() => {
@@ -617,7 +622,7 @@ export default function RichTextEditor(props: {
             }
         >
             <EditorContext.Provider value={{ editor }}>
-                <Toolbar editor={editor} extra={props.toolbarExtra} />
+                <Toolbar editor={editor} extra={props.toolbarExtra} comments />
                 <EditorContent
                     editor={editor}
                     className="collab-editor-content"
